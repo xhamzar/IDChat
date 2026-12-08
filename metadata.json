@@ -1,0 +1,6 @@
+{
+  "name": "IDChat",
+  "description": "Aplikasi chat mobile berbahasa Indonesia bertema Dark Hijau dengan daftar chat, pencarian, balasan otomatis, voice note, lampiran, profil kontak, dan simulasi panggilan.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,125 @@
+{
+  "entities": {
+    "UserPrivate": {
+      "title": "UserPrivate",
+      "description": "Private user account profile, preferences, blocked users, and archived chats.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID matching document ID." },
+        "nama": { "type": "string", "description": "Display name." },
+        "fotoUrl": { "type": "string", "description": "Profile avatar URL or compressed data URI." },
+        "nomorHp": { "type": "string", "description": "Optional Indonesian phone number." },
+        "bio": { "type": "string", "description": "User status bio." },
+        "statusOnline": { "type": "boolean", "description": "Whether user is currently online." },
+        "terakhirDilihat": { "type": "string", "format": "date-time", "description": "Server timestamp of last activity." },
+        "notifAktif": { "type": "boolean", "description": "Whether background message notifications are enabled." },
+        "temaGelap": { "type": "boolean", "description": "Dark theme preference (true = dark, false = light)." },
+        "blockedUids": { "type": "array", "description": "List of blocked user UIDs." },
+        "archivedChatIds": { "type": "array", "description": "List of archived chat IDs." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update." }
+      },
+      "required": ["userId", "nama", "statusOnline", "notifAktif", "temaGelap", "blockedUids", "archivedChatIds", "terakhirDilihat", "createdAt", "updatedAt"]
+    },
+    "PublicProfile": {
+      "title": "PublicProfile",
+      "description": "Publicly searchable contact profile for starting chats and displaying online presence.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID." },
+        "nama": { "type": "string", "description": "Display name." },
+        "fotoUrl": { "type": "string", "description": "Avatar URL or compressed data URI." },
+        "nomorHp": { "type": "string", "description": "Optional phone display string." },
+        "bio": { "type": "string", "description": "Short bio." },
+        "statusOnline": { "type": "boolean", "description": "Online flag." },
+        "terakhirDilihat": { "type": "string", "format": "date-time", "description": "Last seen server timestamp." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Update server timestamp." }
+      },
+      "required": ["userId", "nama", "statusOnline", "terakhirDilihat", "updatedAt"]
+    },
+    "Chat": {
+      "title": "Chat",
+      "description": "Direct 1-on-1 or group chat thread metadata.",
+      "type": "object",
+      "properties": {
+        "anggota": { "type": "array", "description": "Member UIDs (2 to 50)." },
+        "tipeChat": { "type": "string", "enum": ["direct", "group"], "description": "Chat type." },
+        "namaGrup": { "type": "string", "description": "Group name if tipeChat is group." },
+        "fotoGrup": { "type": "string", "description": "Group icon URL or data URI." },
+        "adminIds": { "type": "array", "description": "Group admin UIDs." },
+        "pesanTerakhir": { "type": "string", "description": "Preview of last message." },
+        "jenisPesanTerakhir": { "type": "string", "description": "Type of last message." },
+        "pengirimTerakhir": { "type": "string", "description": "UID of last message sender." },
+        "typingUids": { "type": "array", "description": "UIDs currently typing." },
+        "waktuPesanTerakhir": { "type": "string", "format": "date-time", "description": "Server timestamp of last message." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Creation server timestamp." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Update server timestamp." }
+      },
+      "required": ["anggota", "tipeChat", "adminIds", "pesanTerakhir", "jenisPesanTerakhir", "pengirimTerakhir", "typingUids", "waktuPesanTerakhir", "createdAt", "updatedAt"]
+    },
+    "Message": {
+      "title": "Message",
+      "description": "Realtime chat message supporting text, photo, voice note, document, location, reactions, and read receipts.",
+      "type": "object",
+      "properties": {
+        "chatId": { "type": "string", "description": "Parent chat document ID." },
+        "anggota": { "type": "array", "description": "Denormalized member UIDs from parent chat." },
+        "pengirim": { "type": "string", "description": "Sender UID." },
+        "namaPengirim": { "type": "string", "description": "Sender display name." },
+        "teks": { "type": "string", "description": "Message body or photo caption." },
+        "jenis": { "type": "string", "enum": ["teks", "foto", "voice", "dokumen", "lokasi"], "description": "Message media type." },
+        "mediaData": { "type": "string", "description": "Optional URL or compressed base64 media payload." },
+        "durasiDetik": { "type": "integer", "description": "Voice duration in seconds." },
+        "attachmentTitle": { "type": "string", "description": "Document or location title." },
+        "attachmentSubtitle": { "type": "string", "description": "Document or location subtitle." },
+        "statusKirim": { "type": "string", "enum": ["terkirim", "diterima", "dibaca"], "description": "Delivery and read status." },
+        "reaksi": { "type": "object", "description": "Map of userId to emoji reaction." },
+        "replyToId": { "type": "string", "description": "Replied message ID." },
+        "replyPreview": { "type": "string", "description": "Quoted preview text." },
+        "dihapus": { "type": "boolean", "description": "Soft-deleted state." },
+        "waktu": { "type": "string", "format": "date-time", "description": "Server timestamp of message send." }
+      },
+      "required": ["chatId", "anggota", "pengirim", "namaPengirim", "teks", "jenis", "statusKirim", "dihapus", "waktu"]
+    },
+    "Story": {
+      "title": "Story",
+      "description": "24-hour status story visible to chat contacts.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "Author UID." },
+        "nama": { "type": "string", "description": "Author display name." },
+        "fotoProfil": { "type": "string", "description": "Author avatar." },
+        "audienceUids": { "type": "array", "description": "UIDs allowed to view this story." },
+        "jenis": { "type": "string", "enum": ["teks", "foto"], "description": "Story type." },
+        "teks": { "type": "string", "description": "Story caption or text." },
+        "mediaData": { "type": "string", "description": "Optional compressed photo." },
+        "warnaLatar": { "type": "integer", "description": "Background color argb int." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Creation server timestamp." },
+        "expiresAt": { "type": "string", "format": "date-time", "description": "Expiration timestamp (24h)." }
+      },
+      "required": ["uid", "nama", "audienceUids", "jenis", "teks", "warnaLatar", "createdAt", "expiresAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserPrivate" },
+      "description": "Private user document containing settings, blocked users, and archived chats."
+    },
+    "/public_profiles/{userId}": {
+      "schema": { "$ref": "#/entities/PublicProfile" },
+      "description": "Public contact directory profiles for user discovery and online presence."
+    },
+    "/chats/{chatId}": {
+      "schema": { "$ref": "#/entities/Chat" },
+      "description": "Direct and group chat metadata."
+    },
+    "/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/Message" },
+      "description": "Chat messages belonging to a chat."
+    },
+    "/stories/{storyId}": {
+      "schema": { "$ref": "#/entities/Story" },
+      "description": "24-hour user status stories."
+    }
+  }
+}

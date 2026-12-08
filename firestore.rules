@@ -1,0 +1,252 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidUserPrivate(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.nama is string && data.nama.size() >= 1 && data.nama.size() <= 80 &&
+             (!('fotoUrl' in data) || (data.fotoUrl is string && data.fotoUrl.size() <= 180000)) &&
+             (!('nomorHp' in data) || (data.nomorHp is string && data.nomorHp.size() <= 30)) &&
+             (!('bio' in data) || (data.bio is string && data.bio.size() <= 160)) &&
+             data.statusOnline is bool &&
+             data.notifAktif is bool &&
+             data.temaGelap is bool &&
+             data.blockedUids is list && data.blockedUids.size() <= 50 &&
+             (data.blockedUids.size() == 0 || data.blockedUids[0] is string) &&
+             data.archivedChatIds is list && data.archivedChatIds.size() <= 50 &&
+             (data.archivedChatIds.size() == 0 || data.archivedChatIds[0] is string) &&
+             data.terakhirDilihat is timestamp && data.terakhirDilihat <= request.time &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidPublicProfile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.nama is string && data.nama.size() >= 1 && data.nama.size() <= 80 &&
+             (!('fotoUrl' in data) || (data.fotoUrl is string && data.fotoUrl.size() <= 180000)) &&
+             (!('nomorHp' in data) || (data.nomorHp is string && data.nomorHp.size() <= 30)) &&
+             (!('bio' in data) || (data.bio is string && data.bio.size() <= 160)) &&
+             data.statusOnline is bool &&
+             data.terakhirDilihat is timestamp && data.terakhirDilihat <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidChat(data) {
+      return data.anggota is list && data.anggota.size() >= 2 && data.anggota.size() <= 50 &&
+             data.anggota[0] is string &&
+             data.tipeChat in ['direct', 'group'] &&
+             (!('namaGrup' in data) || (data.namaGrup is string && data.namaGrup.size() <= 80)) &&
+             (!('fotoGrup' in data) || (data.fotoGrup is string && data.fotoGrup.size() <= 180000)) &&
+             data.adminIds is list && data.adminIds.size() >= 1 && data.adminIds.size() <= 20 &&
+             data.adminIds[0] is string &&
+             data.pesanTerakhir is string && data.pesanTerakhir.size() <= 500 &&
+             data.jenisPesanTerakhir in ['', 'teks', 'foto', 'voice', 'dokumen', 'lokasi'] &&
+             data.pengirimTerakhir is string && data.pengirimTerakhir.size() <= 128 &&
+             data.typingUids is list && data.typingUids.size() <= 20 &&
+             (data.typingUids.size() == 0 || data.typingUids[0] is string) &&
+             data.waktuPesanTerakhir is timestamp && data.waktuPesanTerakhir <= request.time &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidMessage(data) {
+      return isValidId(data.chatId) &&
+             data.anggota is list && data.anggota.size() >= 2 && data.anggota.size() <= 50 &&
+             data.anggota[0] is string &&
+             data.pengirim is string && data.pengirim.size() >= 1 && data.pengirim.size() <= 128 &&
+             data.namaPengirim is string && data.namaPengirim.size() >= 1 && data.namaPengirim.size() <= 80 &&
+             data.teks is string && data.teks.size() <= 2000 &&
+             data.jenis in ['teks', 'foto', 'voice', 'dokumen', 'lokasi'] &&
+             (!('mediaData' in data) || (data.mediaData is string && data.mediaData.size() <= 260000)) &&
+             (!('durasiDetik' in data) || (data.durasiDetik is int && data.durasiDetik >= 0 && data.durasiDetik <= 600)) &&
+             (!('attachmentTitle' in data) || (data.attachmentTitle is string && data.attachmentTitle.size() <= 140)) &&
+             (!('attachmentSubtitle' in data) || (data.attachmentSubtitle is string && data.attachmentSubtitle.size() <= 140)) &&
+             data.statusKirim in ['terkirim', 'diterima', 'dibaca'] &&
+             (!('reaksi' in data) || (data.reaksi is map && data.reaksi.size() <= 50)) &&
+             (!('replyToId' in data) || (data.replyToId is string && data.replyToId.size() <= 128)) &&
+             (!('replyPreview' in data) || (data.replyPreview is string && data.replyPreview.size() <= 200)) &&
+             data.dihapus is bool &&
+             data.waktu is timestamp && data.waktu <= request.time;
+    }
+
+    function isValidStory(data) {
+      return data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 &&
+             data.nama is string && data.nama.size() >= 1 && data.nama.size() <= 80 &&
+             (!('fotoProfil' in data) || (data.fotoProfil is string && data.fotoProfil.size() <= 180000)) &&
+             data.audienceUids is list && data.audienceUids.size() >= 1 && data.audienceUids.size() <= 50 &&
+             data.audienceUids[0] is string &&
+             data.jenis in ['teks', 'foto'] &&
+             data.teks is string && data.teks.size() <= 300 &&
+             (!('mediaData' in data) || (data.mediaData is string && data.mediaData.size() <= 220000)) &&
+             data.warnaLatar is int &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.expiresAt is timestamp;
+    }
+
+    // 1. Private User Profile & Preferences (Owner-only)
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+      allow list: if isSignedIn() && request.auth.uid == userId;
+
+      allow create: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['userId', 'nama', 'statusOnline', 'notifAktif', 'temaGelap', 'blockedUids', 'archivedChatIds', 'terakhirDilihat', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'nama', 'fotoUrl', 'nomorHp', 'bio', 'statusOnline', 'terakhirDilihat', 'notifAktif', 'temaGelap', 'blockedUids', 'archivedChatIds', 'createdAt', 'updatedAt']) &&
+                       isValidUserPrivate(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       isValidUserPrivate(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['nama', 'fotoUrl', 'nomorHp', 'bio', 'statusOnline', 'terakhirDilihat', 'notifAktif', 'temaGelap', 'blockedUids', 'archivedChatIds', 'updatedAt']);
+
+      allow delete: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+    }
+
+    // 2. Public Contact Directory (Bounded discovery, owner-only writes)
+    match /public_profiles/{userId} {
+      allow get: if isSignedIn() && isValidId(userId);
+      allow list: if isSignedIn() && request.query.limit != null && request.query.limit <= 30;
+
+      allow create: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['userId', 'nama', 'statusOnline', 'terakhirDilihat', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'nama', 'fotoUrl', 'nomorHp', 'bio', 'statusOnline', 'terakhirDilihat', 'updatedAt']) &&
+                       isValidPublicProfile(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       isValidPublicProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['nama', 'fotoUrl', 'nomorHp', 'bio', 'statusOnline', 'terakhirDilihat', 'updatedAt']);
+
+      allow delete: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+    }
+
+    // 3. Chats (Direct & Group — strictly member-gated)
+    match /chats/{chatId} {
+      allow get: if isSignedIn() && isValidId(chatId) && request.auth.uid in resource.data.anggota;
+      allow list: if isSignedIn() && request.auth.uid in resource.data.anggota;
+
+      allow create: if isSignedIn() &&
+                       isValidId(chatId) &&
+                       request.auth.uid in incoming().anggota &&
+                       request.auth.uid in incoming().adminIds &&
+                       incoming().keys().hasAll(['anggota', 'tipeChat', 'adminIds', 'pesanTerakhir', 'jenisPesanTerakhir', 'pengirimTerakhir', 'typingUids', 'waktuPesanTerakhir', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['anggota', 'tipeChat', 'namaGrup', 'fotoGrup', 'adminIds', 'pesanTerakhir', 'jenisPesanTerakhir', 'pengirimTerakhir', 'typingUids', 'waktuPesanTerakhir', 'createdAt', 'updatedAt']) &&
+                       isValidChat(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(chatId) &&
+                       request.auth.uid in existing().anggota &&
+                       isValidChat(incoming()) &&
+                       incoming().tipeChat == existing().tipeChat &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         // Action: Update last message or typing status by any chat member
+                         (
+                           incoming().anggota == existing().anggota &&
+                           incoming().adminIds == existing().adminIds &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['pesanTerakhir', 'jenisPesanTerakhir', 'pengirimTerakhir', 'typingUids', 'waktuPesanTerakhir', 'updatedAt'])
+                         ) ||
+                         // Action: Group metadata / members update by group admin
+                         (
+                           existing().tipeChat == 'group' &&
+                           request.auth.uid in existing().adminIds &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['anggota', 'namaGrup', 'fotoGrup', 'adminIds', 'updatedAt'])
+                         )
+                       );
+
+      allow delete: if false;
+    }
+
+    // 4. Messages (Denormalized anggota + parent chat membership verification on create)
+    match /messages/{messageId} {
+      allow get: if isSignedIn() && isValidId(messageId) && request.auth.uid in resource.data.anggota;
+      allow list: if isSignedIn() && request.auth.uid in resource.data.anggota;
+
+      allow create: if isSignedIn() &&
+                       isValidId(messageId) &&
+                       isValidMessage(incoming()) &&
+                       incoming().pengirim == request.auth.uid &&
+                       request.auth.uid in incoming().anggota &&
+                       incoming().keys().hasAll(['chatId', 'anggota', 'pengirim', 'namaPengirim', 'teks', 'jenis', 'statusKirim', 'dihapus', 'waktu']) &&
+                       incoming().keys().hasOnly(['chatId', 'anggota', 'pengirim', 'namaPengirim', 'teks', 'jenis', 'mediaData', 'durasiDetik', 'attachmentTitle', 'attachmentSubtitle', 'statusKirim', 'reaksi', 'replyToId', 'replyPreview', 'dihapus', 'waktu']) &&
+                       exists(/databases/$(database)/documents/chats/$(incoming().chatId)) &&
+                       request.auth.uid in get(/databases/$(database)/documents/chats/$(incoming().chatId)).data.anggota;
+
+      allow update: if isSignedIn() &&
+                       isValidId(messageId) &&
+                       request.auth.uid in existing().anggota &&
+                       isValidMessage(incoming()) &&
+                       incoming().chatId == existing().chatId &&
+                       incoming().pengirim == existing().pengirim &&
+                       incoming().waktu == existing().waktu &&
+                       (
+                         // Action: Delivery/read receipt status update by recipient
+                         (
+                           request.auth.uid != existing().pengirim &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['statusKirim'])
+                         ) ||
+                         // Action: Emoji reaction update by chat member
+                         (
+                           incoming().diff(existing()).affectedKeys().hasOnly(['reaksi'])
+                         ) ||
+                         // Action: Soft delete by message sender
+                         (
+                           request.auth.uid == existing().pengirim &&
+                           incoming().dihapus == true &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['dihapus', 'teks', 'mediaData'])
+                         )
+                       );
+
+      allow delete: if false;
+    }
+
+    // 5. Stories (24-hour status updates scoped to audienceUids)
+    match /stories/{storyId} {
+      allow get: if isSignedIn() && isValidId(storyId) &&
+                    (request.auth.uid == resource.data.uid || request.auth.uid in resource.data.audienceUids);
+      allow list: if isSignedIn() && request.auth.uid in resource.data.audienceUids;
+
+      allow create: if isSignedIn() &&
+                       isValidId(storyId) &&
+                       incoming().uid == request.auth.uid &&
+                       request.auth.uid in incoming().audienceUids &&
+                       incoming().keys().hasAll(['uid', 'nama', 'audienceUids', 'jenis', 'teks', 'warnaLatar', 'createdAt', 'expiresAt']) &&
+                       incoming().keys().hasOnly(['uid', 'nama', 'fotoProfil', 'audienceUids', 'jenis', 'teks', 'mediaData', 'warnaLatar', 'createdAt', 'expiresAt']) &&
+                       isValidStory(incoming());
+
+      allow update: if false;
+      allow delete: if isSignedIn() && isValidId(storyId) && request.auth.uid == existing().uid;
+    }
+  }
+}
